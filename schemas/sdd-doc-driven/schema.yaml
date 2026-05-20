@@ -1,0 +1,96 @@
+name: sdd-doc-driven
+version: 1
+description: SDD workflow - MRD -> supervisor -> PRD -> architecture -> design -> changelog -> code -> test
+artifacts:
+  - id: supervisor
+    generates: "docs/supervisor/{version}/prompt_{version}.md"
+    description: Version supervisor prompt generated from MRD
+    template: supervisor.md
+    instruction: |
+      Create the version supervisor document from MRD.
+      The document MUST include business background, business flow, architecture thoughts,
+      story breakdown, directory structure, version control, document rules, code rules,
+      and test rules. These rules MUST stay consistent with the SDD command templates.
+    requires: []
+
+  - id: prd
+    generates: "docs/prd/{version}/**/*.md"
+    description: Story-level product requirement documents
+    template: prd.md
+    instruction: |
+      Generate PRD documents strictly by Story.
+      Each Story MUST include frontend interaction and related system capability changes.
+    requires:
+      - supervisor
+
+  - id: architecture
+    generates: "docs/architecture/{version}/**/*.md"
+    description: Architecture documents and upgrade suggestions
+    template: architecture.md
+    instruction: |
+      Generate architecture documents based on new requirements.
+      Do not upgrade architecture unless performance, storage, integration, or reliability requires it.
+    requires:
+      - prd
+
+  - id: design
+    generates: "docs/design/{version}/**/*.md"
+    description: Story-level high-level design documents
+    template: design.md
+    instruction: |
+      Generate design documents for each Story.
+      Include frontend interaction, reusable components, API overview, and table overview.
+      Do not include line-by-line implementation details.
+    requires:
+      - architecture
+
+  - id: changelog
+    generates: "docs/changelog/{version}/**/*.md"
+    description: Version and story-level changelog documents
+    template: changelog.md
+    instruction: |
+      Generate one changelog file per feature point.
+      Include frontend page changes, API protocol changes, core logic changes, and table changes.
+    requires:
+      - design
+
+  - id: integration
+    generates: "docs/integration/{version}/frontend-backend-mapping-table.md"
+    description: Frontend and backend mapping table
+    template: integration.md
+    instruction: |
+      Generate mapping between frontend pages, API calls, backend endpoints, service classes, and tables.
+    requires:
+      - changelog
+
+  - id: code
+    generates: "src/**/*"
+    description: Functional code generated from changelog and integration
+    template: code.md
+    instruction: |
+      Generate backend code first, then frontend code, then SQL changes.
+      Code generation MUST read the specified supervisor document first.
+      If no supervisor version is specified, use the latest existing supervisor document.
+      Update changelog and integration after code changes.
+    requires:
+      - supervisor
+      - integration
+
+  - id: test
+    generates: "**/*.{test,spec}.*"
+    description: Unit and E2E tests generated from Story and integration context
+    template: test.md
+    instruction: |
+      Generate unit tests and real-API E2E tests.
+      Run unit tests first, then run E2E after services and SQL are ready.
+    requires:
+      - code
+
+apply:
+  requires:
+    - changelog
+  tracks: docs/changelog/{version}/changelog.md
+  instruction: |
+    Read the specified supervisor first; if no supervisor version is specified, use the latest
+    existing supervisor document. Then read PRD, architecture, design, changelog, integration,
+    confirm memory, and reclaim memory before implementation.
