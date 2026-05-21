@@ -15,7 +15,7 @@ export async function validateDocs(projectRoot, version) {
             level: 'ERROR',
             filePath: getSupervisorPath(projectRoot, currentVersion),
             message: `${currentVersion} 总控文档不存在，无法执行基于总控规则的文档校验`,
-            suggestion: '先执行 /init supervisor 或 sdd supervisor init 生成对应版本总控文档。',
+            suggestion: '先执行 /init supervisor 生成对应版本总控文档。',
         });
     }
     for (const dir of DOC_DIRS) {
@@ -36,7 +36,7 @@ export async function validateDocs(projectRoot, version) {
                 level: 'ERROR',
                 filePath: versionDir,
                 message: `${dir} 缺少版本目录 ${currentVersion}`,
-                suggestion: '执行 /doc generate 或 sdd docs generate 初始化对应版本文档。',
+                suggestion: '执行 /doc generate 初始化对应版本文档。',
             });
         }
     }

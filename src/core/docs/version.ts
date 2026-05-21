@@ -53,7 +53,7 @@ export async function readSupervisorDocument(
 
   if (!(await FileSystemUtils.fileExists(supervisorPath))) {
     throw new Error(
-      `Supervisor document not found: ${supervisorPath}. Run /init supervisor or sdd supervisor init first.`
+      `Supervisor document not found: ${supervisorPath}. Run /init supervisor first.`
     );
   }
 

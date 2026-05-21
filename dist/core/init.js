@@ -7,6 +7,7 @@ import { ensureMemoryDirs } from './memory/index.js';
 import { getSddCommandContents } from './templates/commands.js';
 import { CommandAdapterRegistry } from './command-generation/registry.js';
 import { generateCommands } from './command-generation/generator.js';
+import { resolveInitTools, } from './shared/resolve-init-tools.js';
 import { FileSystemUtils } from '../utils/file-system.js';
 export class SddInitCommand {
     async execute(targetPath, options = {}) {
@@ -17,9 +18,10 @@ export class SddInitCommand {
         await ensureSddConfig(projectRoot);
         await ensureMemoryDirs(projectRoot);
         await this.createDocsStructure(projectRoot);
-        await this.generateToolCommands(projectRoot, options.tools ?? 'cursor');
+        const resolvedTools = await resolveInitTools(projectRoot, options.tools);
+        await this.generateToolCommands(projectRoot, resolvedTools.tools);
         spinner.succeed('SDD project initialized');
-        this.printSummary(projectRoot, targetPath, defaultProjectName, options);
+        this.printSummary(projectRoot, targetPath, defaultProjectName, options, resolvedTools);
     }
     async resolveProjectRoot(targetPath, options) {
         const basePath = path.resolve(targetPath);
@@ -78,16 +80,31 @@ export class SddInitCommand {
             '',
         ].join('\n');
     }
-    printSummary(projectRoot, targetPath, defaultProjectName, options) {
+    printSummary(projectRoot, targetPath, defaultProjectName, options, resolvedTools) {
+        const commandPaths = resolvedTools.tools === 'all'
+            ? ['.cursor/commands/sdd-*.md', '.claude/commands/sdd-*.md']
+            : resolvedTools.tools
+                .split(',')
+                .map((item) => item.trim())
+                .filter(Boolean)
+                .map((toolId) => {
+                if (toolId === 'claude') {
+                    return '.claude/commands/sdd-*.md';
+                }
+                return '.cursor/commands/sdd-*.md';
+            });
         console.log();
         console.log(chalk.bold('SDD Setup Complete'));
         console.log(`Project root: ${projectRoot}`);
-        console.log('Commands: .cursor/commands/sdd-*.md');
+        console.log(`Commands: ${commandPaths.join(', ')}`);
+        if (resolvedTools.hint) {
+            console.log(chalk.yellow(resolvedTools.hint));
+        }
         console.log();
         console.log(chalk.bold('Init parameters'));
         console.log(`  path: input=${targetPath}, default=., effective=${projectRoot}`);
         console.log(`  projectName: input=${this.formatParamValue(options.projectName)}, default=${defaultProjectName}, effective=${path.basename(projectRoot)}`);
-        console.log(`  tools: input=${this.formatParamValue(options.tools)}, default=cursor, effective=${options.tools ?? 'cursor'}`);
+        console.log(`  tools: input=${this.formatParamValue(options.tools)}, detected=${resolvedTools.source}, effective=${resolvedTools.tools}`);
     }
     formatParamValue(value) {
         return value === undefined ? '<not provided>' : value;

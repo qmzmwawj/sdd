@@ -33,7 +33,7 @@ export async function readSupervisorDocument(projectRoot, requestedVersion) {
     const version = requestedVersion ?? await resolveLatestVersion(projectRoot);
     const supervisorPath = getSupervisorPath(projectRoot, version);
     if (!(await FileSystemUtils.fileExists(supervisorPath))) {
-        throw new Error(`Supervisor document not found: ${supervisorPath}. Run /init supervisor or sdd supervisor init first.`);
+        throw new Error(`Supervisor document not found: ${supervisorPath}. Run /init supervisor first.`);
     }
     return {
         version,

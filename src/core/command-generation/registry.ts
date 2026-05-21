@@ -1,4 +1,5 @@
 import type { ToolCommandAdapter } from './types.js';
+import { claudeAdapter } from './adapters/claude.js';
 import { cursorAdapter } from './adapters/cursor.js';
 
 export class CommandAdapterRegistry {
@@ -6,6 +7,7 @@ export class CommandAdapterRegistry {
 
   static {
     CommandAdapterRegistry.register(cursorAdapter);
+    CommandAdapterRegistry.register(claudeAdapter);
   }
 
   static register(adapter: ToolCommandAdapter): void {

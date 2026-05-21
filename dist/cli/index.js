@@ -4,10 +4,9 @@ import ora from 'ora';
 import { createRequire } from 'node:module';
 import { runConfigCommand } from '../commands/config.js';
 import { runInitCommand } from '../commands/init.js';
-import { DEFAULT_CONFIG } from '../core/config.js';
-import { runDocGenerateCommand, runDocRollbackCommand, runDocVerifyCommand, runInitSupervisorCommand, } from '../commands/doc.js';
-import { printCodeCommandNotice } from '../commands/code.js';
+import { runDocRollbackCommand } from '../commands/doc.js';
 import { printTestCommandNotice } from '../commands/test.js';
+import { DEFAULT_CONFIG } from '../core/config.js';
 const require = createRequire(import.meta.url);
 const { version } = require('../../package.json');
 const program = new Command();
@@ -36,7 +35,7 @@ program
 program
     .command('init [path]')
     .description('Initialize SDD in a project')
-    .option('--tools <tools>', 'AI tools to configure: cursor or all', 'cursor')
+    .option('--tools <tools>', 'AI tools: cursor, claude, cursor,claude, or all (auto-detect if omitted)')
     .option('--project-name <name>', 'Project name')
     .action(async (targetPath = '.', options) => {
     try {
@@ -67,53 +66,7 @@ program
         process.exitCode = 1;
     }
 });
-const supervisor = program
-    .command('supervisor')
-    .description('Supervisor document commands');
-supervisor
-    .command('init <mrd>')
-    .description('Generate supervisor prompt from MRD')
-    .option('--version <version>', 'Target version, such as v1')
-    .option('--next', 'Use next version based on docs/supervisor')
-    .action(async (mrd, options) => {
-    try {
-        await runInitSupervisorCommand(process.cwd(), mrd, options);
-    }
-    catch (error) {
-        ora().fail(`Error: ${error.message}`);
-        process.exitCode = 1;
-    }
-});
-const docs = program
-    .command('docs')
-    .description('SDD document commands');
-docs
-    .command('generate')
-    .description('Generate placeholder PRD, architecture, design and changelog documents')
-    .option('--version <version>', 'Target version')
-    .action(async (options) => {
-    try {
-        await runDocGenerateCommand(process.cwd(), options);
-    }
-    catch (error) {
-        ora().fail(`Error: ${error.message}`);
-        process.exitCode = 1;
-    }
-});
-docs
-    .command('verify')
-    .description('Verify SDD document structure')
-    .option('--version <version>', 'Target version')
-    .action(async (options) => {
-    try {
-        await runDocVerifyCommand(process.cwd(), options);
-    }
-    catch (error) {
-        ora().fail(`Error: ${error.message}`);
-        process.exitCode = 1;
-    }
-});
-docs
+program
     .command('rollback [file]')
     .description('Rollback renew markers in a document, or all docs when file is omitted')
     .action(async (filePath) => {
@@ -125,15 +78,16 @@ docs
         process.exitCode = 1;
     }
 });
-const code = program
-    .command('code')
-    .description('SDD code generation command notices');
-code.command('all').action(() => printCodeCommandNotice('all'));
-code.command('func-only').action(() => printCodeCommandNotice('func-only'));
-code.command('test-only').action(() => printCodeCommandNotice('test-only'));
-program
+const test = program
     .command('test')
-    .description('SDD test execution command notice')
-    .action(() => printTestCommandNotice());
+    .description('SDD test command notices');
+test
+    .command('all')
+    .description('Run unit tests and E2E tests (AI slash command /test all)')
+    .action(() => printTestCommandNotice('all'));
+test
+    .command('verify')
+    .description('Verify test coverage against MRD and changelog (AI slash command /test verify)')
+    .action(() => printTestCommandNotice('verify'));
 program.parse();
 //# sourceMappingURL=index.js.map

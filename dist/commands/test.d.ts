@@ -1,1 +1,1 @@
-export declare function printTestCommandNotice(): void;
+export declare function printTestCommandNotice(mode: 'all' | 'verify'): void;

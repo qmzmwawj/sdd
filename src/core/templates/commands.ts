@@ -138,7 +138,7 @@ ${renderSddRules(SDD_DOCUMENT_GENERATION_RULES)}`,
 
 回滚时先删除新增内容区块，再将备份区块前后的标示去掉，恢复对应 backup 区块内容。
 
-回滚是基于规则的文件操作，不要让模型直接手工改写 marker 内容。指定文档时调用 \`sdd docs rollback <file>\` 或核心方法 \`rollbackLatestRenewInFile(filePath)\`；未指定 Story 或具体文档时调用 \`sdd docs rollback\` 或核心方法 \`rollbackRenewMarkersInDocs({ projectRoot })\`，扫描所有 \`docs/**/*.md\` 中包含 renew marker 的文档并逐个执行回滚。
+回滚是基于规则的文件操作，不要让模型直接手工改写 marker 内容。指定文档时调用 \`sdd rollback <file>\` 或核心方法 \`rollbackLatestRenewInFile(filePath)\`；未指定 Story 或具体文档时调用 \`sdd rollback\` 或核心方法 \`rollbackRenewMarkersInDocs({ projectRoot })\`，扫描所有 \`docs/**/*.md\` 中包含 renew marker 的文档并逐个执行回滚。
 
 如果用户想要回滚到之前的某个版本，提示用户可以使用 git commit 的方式管理文档或者代码版本。
 
@@ -236,6 +236,49 @@ ${renderSddRules(SDD_TEST_GENERATION_RULES)}`,
 
 测试规范：
 ${renderSddRules(SDD_TEST_GENERATION_RULES)}`,
+    },
+    {
+      id: 'test-verify',
+      category: 'SDD',
+      description: 'Verify test coverage against MRD, changelog and integration mapping',
+      body: `${COMMON_PREAMBLE}
+
+命令别名：\`/test verify\`
+
+当用户表达需要校验测试用例覆盖质量时执行，关键词包含 \`校验测试\`、\`verify test\`、\`test verify\`、\`sdd test verify\`。
+
+读取指定版本或最新版本总控文档，测试校验标准、Story 范围、Story 依赖和版本目录必须以总控文档为最高约束。
+
+读取 \`docs/iterations/{version}\` 下 MRD 文档中的 Story list 及每个 Story 提到的功能点；如果用户指定 Story 序号，则只校验 MRD 中对应 Story 及其依赖的功能点；未指定时按总控文档中的 Story 依赖关系逐个校验。
+
+读取同版本 \`docs/changelog/{version}/\` 下各功能点 changelog 及版本 \`changelog.md\` 中与数据表相关的变更说明。
+
+读取 \`docs/integration/{version}/frontend-backend-mapping-table.md\`（或该版本目录下等效的 mapping 文件）以及 \`docs/integration/README.md\`，作为页面、前端 JS/组件、API 调用、后端接口、服务类与数据表之间的对应关系依据。
+
+按以下三类检查逐项核对，不得跳过：
+
+**检查一：MRD Story 功能点与前后端测试用例对应关系**
+
+- 以 MRD 中每个 Story 提到的功能点为基准，确认每个功能点均存在对应的前端测试用例和后端测试用例。
+- 前端测试用例包括但不限于：前端单测、组件测试、与页面/交互相关的前端测试文件。
+- 后端测试用例包括但不限于：服务端单测、接口层测试、与业务逻辑相关的后端测试文件。
+- 记录缺失、命名无法关联、Story 编号或功能点编号不一致、仅覆盖单侧（只有前端或只有后端）的情况，并给出补全或修正建议（含建议测试文件路径和用例要点）。
+
+**检查二：数据表变更与测试用例对应关系**
+
+- 汇总 MRD 与各 changelog 文档中涉及的数据表新增、修改、删除或字段/索引变更。
+- 确认每项数据表变更均有对应测试用例覆盖，例如：持久化层单测、Repository/Mapper 测试、依赖该表数据的接口测试、或能验证表结构/数据读写结果的集成测试。
+- 若 changelog 中有 SQL 变更但缺少可验证该变更的测试，或测试仍使用与变更后表结构不一致的 mock/fixture，记为不满足并给出优化方案。
+
+**检查三：真实接口 E2E 与 MRD 功能点及页面交互一致性**
+
+- 确认使用真实接口（非纯 mock）的 E2E 测试用例覆盖 MRD Story 中提到的功能点。
+- 对照 \`docs/integration/{version}/\` 下 mapping 文件，校验 E2E 是否覆盖对应的前端页面、关键交互路径、调用的 API/后端接口，以及接口返回数据是否满足页面展示与交互需求（字段、列表、状态、错误提示等）。
+- 若 mapping 中某页面/接口/数据表在 MRD 功能点中有要求但 E2E 未覆盖，或 E2E 断言与 mapping、需求文档描述不一致，记为不满足并给出调整方案（含建议补充的 E2E 场景与断言要点）。
+
+输出格式为 \`功能点-不满足的检查项-优化方案\`，按检查一、检查二、检查三分组汇总；生成 \`docs/fix/{version}/fix-auto-test-{username}-{date}.md\`。如果当前执行人信息获取不到，则和用户确认用户名信息。
+
+校验完成后输出简要统计：已检查 Story 数、功能点数、满足项数、不满足项数，以及建议优先补全的测试类型（前端单测/后端单测/表变更测试/E2E）。`,
     },
   ];
 }

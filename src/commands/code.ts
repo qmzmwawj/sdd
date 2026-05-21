@@ -6,5 +6,5 @@ export function printCodeCommandNotice(mode: 'all' | 'func-only' | 'test-only'):
   };
 
   console.log(`Code generation is driven by the AI slash command ${aliases[mode]}.`);
-  console.log('Run sdd init to generate Cursor command files, then invoke the slash command in your AI IDE.');
+  console.log('Run sdd init to generate AI tool command files, then invoke the slash command in your IDE.');
 }
