@@ -1,6 +1,6 @@
 import { SDD_CODE_GENERATION_RULES, SDD_DOCUMENT_GENERATION_RULES, SDD_TEST_GENERATION_RULES, renderSddRules, } from './sdd-rules.js';
 const COMMON_PREAMBLE = `执行前必须：
-- 读取根目录 \`config.md\`，不存在时按默认配置创建。
+- 每次执行前都重新读取根目录 \`config.md\`，不存在时按默认配置创建。
 - 读取 \`memory/confirm\` 和 \`memory/reclaim\`，整理“已确认规则”和“需避免错误”。
 - 如果 \`config.md\` 中 \`debug=false\`，后续文档或代码生成过程只输出关键结果、必要确认点和必要错误，忽略推理过程、探索过程、草稿方案和其它非关键信息。
 - 除 \`/init supervisor\` 新建总控外，所有文档校验、文档生成、代码生成和测试相关命令都必须先读取总控文档；如果用户未指定总控版本，则使用最新存在的 \`docs/supervisor/{version}/prompt_{version}.md\`。
@@ -28,7 +28,9 @@ export function getSddCommandContents() {
 
 按最终确认的技术栈初始化前后端工程目录结构：后端目录为 \`src\`，前端目录为 \`frontend\`。如果目录或 README 不存在则创建；如果已存在则不覆盖用户已有内容，只补齐缺失说明。
 
-如果 MRD 没有拆分成 Story list，自动拆解MRD为story list，拆解后和用户确认并完成 Story 拆分。之后检查 Story list 的依赖关系，输出依赖信息到当前文档的版本总述里，后续每个 Story 的文档生成顺序严格参考该依赖关系。
+如果 MRD 没有拆分成 Story list，自动拆解MRD为story list，每个story的格式为：对应原始需求描述内容或者行号+前端交互+后端逻辑+数据变更3部分；拆解后和用户确认并完成 Story 拆分。之后检查 Story list 的依赖关系，输出依赖信息到当前文档的版本总述里，后续每个 Story 的文档生成顺序严格参考该依赖关系。
+
+如果用户没有提供MRD文档，则和用户按照story的格式一点点确认需求内容，并生成MRD文档。
 
 生成新的总控文档时，先基于当前文档的版本迭代内容章节生成 1000 字以内的版本迭代摘要信息，并结合总控文档目录下的 readme、用户提供的信息和用户确认需要修改的内容。
 
